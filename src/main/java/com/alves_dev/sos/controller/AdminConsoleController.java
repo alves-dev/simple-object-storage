@@ -1,0 +1,229 @@
+package com.alves_dev.sos.controller;
+
+import com.alves_dev.sos.model.BucketAction;
+import com.alves_dev.sos.service.AdminConsoleService;
+import com.alves_dev.sos.service.ClientManagementService.CreatedClient;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+
+@Controller
+@RequestMapping("/admin")
+@ConditionalOnProperty(prefix = "admin-ui", name = "enabled", havingValue = "true")
+public class AdminConsoleController {
+
+    private final AdminConsoleService console;
+    private final ObjectMapper objectMapper;
+
+    public AdminConsoleController(AdminConsoleService console, ObjectMapper objectMapper) {
+        this.console = console;
+        this.objectMapper = objectMapper;
+    }
+
+    @GetMapping("/login")
+    public String login() {
+        return "admin/login";
+    }
+
+    @GetMapping({"", "/"})
+    public String home() {
+        return "redirect:/admin/buckets";
+    }
+
+    @GetMapping("/buckets")
+    public String buckets(@RequestParam(defaultValue = "0") int page, Model model) {
+        var bucketPage = console.buckets(page);
+        model.addAttribute("bucketPage", bucketPage);
+        model.addAttribute("randomImageUrls", bucketPage.getContent().stream().collect(
+                java.util.stream.Collectors.toMap(
+                        row -> row.bucket().getName(),
+                        row -> console.randomImageUrl(row.bucket().getName()))));
+        model.addAttribute("clients", console.clients());
+        return "admin/buckets";
+    }
+
+    @PostMapping("/buckets")
+    public String createBucket(@RequestParam String name, @RequestParam String ownerClientId,
+                               RedirectAttributes redirect) {
+        try {
+            console.createBucket(name, ownerClientId);
+            redirect.addFlashAttribute("success", "Bucket created.");
+        } catch (RuntimeException exception) {
+            redirect.addFlashAttribute("error", exception.getMessage());
+        }
+        return "redirect:/admin/buckets";
+    }
+
+    @GetMapping("/buckets/{bucketName}")
+    public String bucket(@PathVariable String bucketName,
+                         @RequestParam(defaultValue = "0") int page, Model model) {
+        var bucket = console.bucket(bucketName);
+        model.addAttribute("bucket", bucket);
+        var permissions = console.permissions(bucketName);
+        model.addAttribute("clients", console.clients());
+        model.addAttribute("actions", BucketAction.values());
+        var filePage = console.files(bucketName, page);
+        model.addAttribute("filePage", filePage);
+        model.addAttribute("permissionByClient", permissions.stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        AdminConsoleService.PermissionView::clientId,
+                        AdminConsoleService.PermissionView::actions)));
+        model.addAttribute("fileCopyUrls", filePage.getContent().stream().collect(
+                java.util.stream.Collectors.toMap(file -> file.getFileId(), console::copyUrl)));
+        return "admin/bucket";
+    }
+
+    @PostMapping("/buckets/{bucketName}/enabled")
+    public String setBucketEnabled(@PathVariable String bucketName, @RequestParam boolean enabled,
+                                   RedirectAttributes redirect) {
+        try {
+            console.setBucketEnabled(bucketName, enabled);
+            redirect.addFlashAttribute("success", "Bucket status updated.");
+        } catch (RuntimeException exception) {
+            redirect.addFlashAttribute("error", exception.getMessage());
+        }
+        return "redirect:/admin/buckets/" + bucketName;
+    }
+
+    @PostMapping("/buckets/{bucketName}/delete")
+    public String deleteBucket(@PathVariable String bucketName, RedirectAttributes redirect) {
+        try {
+            console.deleteBucket(bucketName);
+            redirect.addFlashAttribute("success", "Bucket deleted.");
+            return "redirect:/admin/buckets";
+        } catch (RuntimeException exception) {
+            redirect.addFlashAttribute("error", exception.getMessage());
+            return "redirect:/admin/buckets/" + bucketName;
+        }
+    }
+
+    @PostMapping("/buckets/{bucketName}/permissions/{clientId}")
+    public String setPermissions(@PathVariable String bucketName, @PathVariable String clientId,
+                                 @RequestParam(name = "actions", required = false) List<String> selectedActions,
+                                 RedirectAttributes redirect) {
+        try {
+            EnumSet<BucketAction> actions = EnumSet.noneOf(BucketAction.class);
+            if (selectedActions != null) {
+                for (String action : selectedActions) actions.add(BucketAction.valueOf(action));
+            }
+            console.setPermissions(bucketName, clientId, actions);
+            redirect.addFlashAttribute("success", actions.isEmpty()
+                    ? "Bucket permissions removed." : "Bucket permissions updated.");
+        } catch (RuntimeException exception) {
+            redirect.addFlashAttribute("error", exception.getMessage());
+        }
+        return "redirect:/admin/buckets/" + bucketName;
+    }
+
+    @GetMapping("/clients")
+    public String clients(Model model) {
+        model.addAttribute("clients", console.clients());
+        return "admin/clients";
+    }
+
+    @PostMapping("/clients")
+    public String createClient(@RequestParam String clientId, @RequestParam String name,
+                               @RequestParam(defaultValue = "false") boolean admin,
+                               RedirectAttributes redirect) {
+        try {
+            CreatedClient created = console.createClient(clientId, name, admin);
+            redirect.addFlashAttribute("createdClient", created);
+            redirect.addFlashAttribute("success", "Client created. Copy its API key now; it will not be shown again.");
+        } catch (RuntimeException exception) {
+            redirect.addFlashAttribute("error", exception.getMessage());
+        }
+        return "redirect:/admin/clients";
+    }
+
+    @PostMapping("/clients/{clientId}/enabled")
+    public String setClientEnabled(@PathVariable String clientId, @RequestParam boolean enabled,
+                                   RedirectAttributes redirect) {
+        try {
+            console.setClientEnabled(clientId, enabled);
+            redirect.addFlashAttribute("success", "Client status updated.");
+        } catch (RuntimeException exception) {
+            redirect.addFlashAttribute("error", exception.getMessage());
+        }
+        return "redirect:/admin/clients";
+    }
+
+    @PostMapping("/buckets/{bucketName}/files")
+    public String upload(@PathVariable String bucketName, @RequestParam MultipartFile file,
+                         @RequestParam(required = false) String filename,
+                         @RequestParam(defaultValue = "true") boolean isPublic,
+                         @RequestParam(defaultValue = "false") boolean friendlyUrl,
+                         @RequestParam(defaultValue = "false") boolean forceReplace,
+                         @RequestParam(required = false) String metadata,
+                         RedirectAttributes redirect) {
+        try {
+            Map<String, Object> parsedMetadata = parseMetadata(metadata);
+            var result = console.upload(bucketName, file, filename, isPublic, parsedMetadata,
+                    StringUtils.hasText(metadata), forceReplace, friendlyUrl);
+            redirect.addFlashAttribute("success", result.created()
+                    ? "File uploaded." : "Existing file replaced.");
+            return "redirect:/admin/files/" + result.response().fileId();
+        } catch (RuntimeException exception) {
+            redirect.addFlashAttribute("error", exception.getMessage());
+        }
+        return "redirect:/admin/buckets/" + bucketName;
+    }
+
+    @GetMapping("/files/{fileId}")
+    public String fileDetails(@PathVariable String fileId, Model model) {
+        var file = console.file(fileId);
+        model.addAttribute("file", file);
+        model.addAttribute("copyUrl", console.copyUrl(file));
+        return "admin/file";
+    }
+
+    @GetMapping("/files/{fileId}/preview")
+    public ResponseEntity<byte[]> preview(@PathVariable String fileId) {
+        var file = console.file(fileId);
+        MediaType mediaType = MediaType.parseMediaType(file.getMimeType());
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .cacheControl(CacheControl.noStore().cachePrivate())
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
+                .header("X-Content-Type-Options", "nosniff")
+                .body(console.preview(fileId));
+    }
+
+    @PostMapping("/files/{fileId}/delete")
+    public String deleteFile(@PathVariable String fileId, RedirectAttributes redirect) {
+        String bucketName = console.file(fileId).getBucket();
+        try {
+            console.deleteFile(fileId);
+            redirect.addFlashAttribute("success", "File deleted.");
+        } catch (RuntimeException exception) {
+            redirect.addFlashAttribute("error", exception.getMessage());
+        }
+        return "redirect:/admin/buckets/" + bucketName;
+    }
+
+    private Map<String, Object> parseMetadata(String metadata) {
+        if (!StringUtils.hasText(metadata)) return null;
+        try {
+            return objectMapper.readValue(metadata, new TypeReference<>() {});
+        } catch (Exception exception) {
+            throw new IllegalArgumentException("Metadata must be a valid JSON object");
+        }
+    }
+}

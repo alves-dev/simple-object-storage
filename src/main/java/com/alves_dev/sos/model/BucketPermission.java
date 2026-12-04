@@ -45,4 +45,9 @@ public class BucketPermission {
     public Set<BucketAction> getActions() {
         return actions;
     }
+
+    public void setActions(Set<BucketAction> actions) {
+        this.actions = Set.copyOf(actions);
+        this.updatedAt = Instant.now();
+    }
 }

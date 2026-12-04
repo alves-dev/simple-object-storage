@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<header class="topbar" th:fragment="nav">
+  <a class="brand" th:href="@{/admin/buckets}">SOS <span>Console</span></a>
+  <nav>
+    <a th:href="@{/admin/buckets}">Buckets</a>
+    <a th:href="@{/admin/clients}">Clients</a>
+  </nav>
+  <form th:action="@{/admin/logout}" method="post">
+    <button class="button button-quiet" type="submit">Sign out</button>
+  </form>
+</header>
+<th:block th:fragment="messages">
+  <div class="notice notice-success" th:if="${success}" th:text="${success}"></div>
+  <div class="notice notice-error" th:if="${error}" th:text="${error}"></div>
+</th:block>
+</body>
+</html>

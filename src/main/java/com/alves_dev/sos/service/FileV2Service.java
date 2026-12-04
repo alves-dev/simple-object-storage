@@ -90,7 +90,7 @@ public class FileV2Service {
                 throw new BucketDisabledException(bucket.getName());
             }
             return new UploadResult(replace(file, existing.get(), bucket, isPublic, metadata,
-                    metadataProvided, client), false);
+                    metadataProvided, friendlyUrl, client), false);
         }
         authorization.requireUpload(client, bucket);
         return new UploadResult(create(file, bucket, filename, normalized, isPublic, metadata,
@@ -131,8 +131,9 @@ public class FileV2Service {
 
     private FileResponse replace(MultipartFile file, FileMetadata existing, Bucket bucket, boolean isPublic,
                                  Map<String, Object> metadata, boolean metadataProvided,
-                                 AuthenticatedClient client) {
+                                 boolean friendlyUrl, AuthenticatedClient client) {
         authorization.requireOwnerOrAdmin(client, bucket);
+        boolean friendlyUrlEnabled = friendlyUrl || Boolean.TRUE.equals(existing.getFriendlyUrlEnabled());
         if (!existing.getIsPublic().equals(isPublic)) {
             throw new AccessDeniedException("Replacement cannot change file visibility");
         }
@@ -148,6 +149,7 @@ public class FileV2Service {
                     .set("storedFileName", storedName).set("filePath", newPath)
                     .set("contentHash", hash).set("fileSize", file.getSize())
                     .set("mimeType", contentType(file)).set("updatedAt", Instant.now())
+                    .set("friendlyUrlEnabled", friendlyUrlEnabled)
                     .inc("version", 1);
             if (metadataProvided && metadata != null && !metadata.isEmpty()) {
                 update.set("metadata", metadata);

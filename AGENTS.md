@@ -9,6 +9,7 @@
 - Create an initial admin client: `./gradlew bootRun --args='create-client developer-admin "Developer Admin" --admin'`
 - Run migration preview: `./gradlew bootRun --args='migrate-v2 --dry-run'`
 - Run migration: `./gradlew bootRun --args='migrate-v2'`
+- Run with admin console: set `ADMIN_UI_ENABLED=true`, `ADMIN_UI_USERNAME`, and `ADMIN_UI_PASSWORD`, then run `./gradlew bootRun`
 
 The executable artifact is `build/libs/application.jar`; Docker expects it to have been built.
 
@@ -83,6 +84,8 @@ Variáveis principais:
 | `TEMPORARY_URL_SIGNING_SECRET` | Segredo para assinar URLs temporárias |
 | `CORS_ALLOWED_ORIGINS` | Origens permitidas para leitura de conteúdo público |
 | `STORAGE_ROOT_PATH` | Diretório raiz dos arquivos armazenados |
+| `ADMIN_UI_ENABLED` | Habilita o console; padrão `false` |
+| `ADMIN_UI_USERNAME` / `ADMIN_UI_PASSWORD` | Credenciais do operador do console |
 
 O MongoDB usa o banco `filestorage` e `authSource=admin`. O limite multipart configurado é de 50 MB por arquivo e 55 MB por requisição. A porta atual em `application.yaml`, `.env.example` e `Dockerfile` é 8088.
 
@@ -104,6 +107,7 @@ src/main/java/com/alves_dev/sos/
 Responsabilidades principais:
 
 - `FileControllerV2` e `BucketControllerV2`: gestão V2 de arquivos e buckets;
+- `AdminConsoleController`: console HTML opcional de administração em `/admin`;
 - `FileContentController`: entrega de conteúdo em `/files/**`;
 - `FileStorageService`: cria diretórios, grava, lê e remove arquivos no filesystem;
 - `FileMetadataService`: acesso aos metadados no MongoDB;

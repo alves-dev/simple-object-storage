@@ -59,6 +59,14 @@ public class BucketService {
         return bucketRepository.findByName(normalized).orElseGet(() -> create(normalized, client.clientId()));
     }
 
+    public Bucket createForAdmin(String name, String ownerClientId) {
+        String normalized = normalizeAndValidate(name);
+        if (bucketRepository.findByName(normalized).isPresent()) {
+            throw new IllegalArgumentException("Bucket '" + normalized + "' already exists");
+        }
+        return create(normalized, ownerClientId);
+    }
+
     public Bucket findOrThrow(String name) {
         String normalized = normalizeAndValidate(name);
         return bucketRepository.findByName(normalized)
@@ -73,14 +81,23 @@ public class BucketService {
         return fileRepository.countByBucket(bucket.getName());
     }
 
-    public void delete(String name, AuthenticatedClient client) {
+    public Bucket save(Bucket bucket) {
+        return bucketRepository.save(bucket);
+    }
+
+    public void deleteForAdmin(String name) {
         Bucket bucket = findOrThrow(name);
-        authorizationService.requireOwnerOrAdmin(client, bucket);
         if (fileRepository.countByBucket(bucket.getName()) > 0) {
             throw new BucketNotEmptyException(bucket.getName());
         }
         permissionRepository.deleteAllByBucketName(bucket.getName());
         bucketRepository.deleteByName(bucket.getName());
+    }
+
+    public void delete(String name, AuthenticatedClient client) {
+        Bucket bucket = findOrThrow(name);
+        authorizationService.requireOwnerOrAdmin(client, bucket);
+        deleteForAdmin(bucket.getName());
     }
 
     private Bucket create(String normalizedName, String creatorClientId) {

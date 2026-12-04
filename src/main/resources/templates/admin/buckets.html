@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SOS Console · Buckets</title><link rel="stylesheet" th:href="@{/admin.css}"></head>
+<body>
+<div th:replace="~{admin/fragments :: nav}"></div>
+<main class="container">
+  <div th:replace="~{admin/fragments :: messages}"></div>
+  <div class="page-heading"><div><p class="eyebrow">STORAGE</p><h1>Buckets</h1><p class="muted">Organize files and control which clients can use each bucket.</p></div><span class="count-pill" th:text="${bucketPage.totalElements} + ' total'"></span></div>
+  <section class="panel">
+    <h2>Create bucket</h2>
+    <form th:action="@{/admin/buckets}" method="post" class="form-row">
+      <label>Bucket name<input name="name" maxlength="50" pattern="[A-Za-z0-9_-]+" required placeholder="product-images"></label>
+      <label>Owner client<select name="ownerClientId" required><option value="">Select a client</option><option th:each="client : ${clients}" th:if="${client.enabled}" th:value="${client.clientId}" th:text="${client.name + ' · ' + client.clientId}"></option></select></label>
+      <button class="button button-primary align-end" type="submit">Create bucket</button>
+    </form>
+    <p class="hint" th:if="${#lists.isEmpty(clients)}">Create a client before creating a bucket.</p>
+  </section>
+  <section class="bucket-list">
+    <article class="panel bucket-row" th:each="row : ${bucketPage.content}">
+      <div class="bucket-icon">▦</div>
+      <div class="bucket-main"><a class="item-title" th:href="@{/admin/buckets/{name}(name=${row.bucket.name})}" th:text="${row.bucket.name}"></a><div class="muted small"><span th:text="${row.fileCount} + ' files'"></span><span> · Owner <span th:text="${row.bucket.createdByClientId}"></span></span></div></div>
+      <span class="status" th:classappend="${row.bucket.enabled} ? ' status-on' : ' status-off'" th:text="${row.bucket.enabled} ? 'Enabled' : 'Disabled'"></span>
+      <div class="file-actions"><button class="button button-secondary copy-button" type="button" th:data-copy="${randomImageUrls[row.bucket.name]}">Copy random image link</button><a class="button button-secondary" th:href="@{/admin/buckets/{name}(name=${row.bucket.name})}">Manage</a></div>
+    </article>
+    <div class="empty-state" th:if="${bucketPage.empty}"><h2>No buckets yet</h2><p>Create a bucket to start organizing files.</p></div>
+  </section>
+  <div class="pagination" th:if="${bucketPage.totalPages > 1}">
+    <a class="button button-secondary" th:if="${bucketPage.hasPrevious()}" th:href="@{/admin/buckets(page=${bucketPage.number - 1})}">Previous</a>
+    <span th:text="${'Page ' + (bucketPage.number + 1) + ' of ' + bucketPage.totalPages}"></span>
+    <a class="button button-secondary" th:if="${bucketPage.hasNext()}" th:href="@{/admin/buckets(page=${bucketPage.number + 1})}">Next</a>
+  </div>
+</main>
+<script th:src="@{/admin.js}" defer></script>
+</body></html>

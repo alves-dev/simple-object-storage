@@ -31,6 +31,7 @@ storage.deleteIfExists(existing.getFilePath());
 
 ## Files Using This Pattern
 - `src/main/java/com/alves_dev/sos/service/FileV2Service.java` — replacement workflow with optimistic version check and cleanup compensation.
+- `src/main/java/com/alves_dev/sos/service/AdminConsoleService.java` — delegates console replacement requests to the same workflow.
 
 ## Related
 - [Decision: File storage and metadata architecture](../../decisions/002-storage-architecture.md)

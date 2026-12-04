@@ -9,7 +9,7 @@
 - Optional content cache, direct access tracking, integrity reporting, and V2 migration.
 
 ### Tech Stack (documented)
-- Java 21 and Spring Boot 3.5.9.
+- Java 21 and Spring Boot 3.5.9 with Thymeleaf for the admin console.
 - Gradle, Spring Web, Spring Security, Spring Data MongoDB, Spring Data Redis, and springdoc-openapi.
 - Local filesystem storage and Docker packaging with Amazon Corretto 21.
 
@@ -23,3 +23,16 @@
 *Context Mesh added: 2026-12-04.*
 *This entry documents the observed repository state when Context Mesh was added.*
 *Future changes will be tracked below.*
+
+## 2026-12-04 - Admin Console
+
+- Added an optional Thymeleaf admin console with environment-configured operator credentials and a dedicated session security chain.
+- Added bucket create/enable/delete management, client create/enable management, and per-client bucket action editing.
+- Added paginated file browsing, authenticated raster-image previews, upload, details, URL copying, and deletion.
+- Private file URLs copied from the console use a 15-minute signed token; client API keys are revealed only once at client creation.
+- Added `ADMIN_UI_ENABLED`, `ADMIN_UI_USERNAME`, and `ADMIN_UI_PASSWORD` configuration and documented console setup.
+- Recorded the admin console feature, security decision, implementation pattern, and links in Context Mesh.
+- Added friendly URL generation and explicit same-name replacement to console uploads; successful uploads now open file details.
+- Added a copy action for each bucket's public random-image URL in the console bucket list.
+- Fixed the bucket list page to load the shared copy-button script.
+- Made bucket permission and file upload sections collapsible and collapsed by default.

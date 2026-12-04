@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SOS Console · Clients</title><link rel="stylesheet" th:href="@{/admin.css}"></head>
+<body>
+<div th:replace="~{admin/fragments :: nav}"></div>
+<main class="container">
+  <div th:replace="~{admin/fragments :: messages}"></div>
+  <div class="page-heading"><div><p class="eyebrow">ACCESS</p><h1>Clients</h1><p class="muted">Manage API clients and their administrative status.</p></div><span class="count-pill" th:text="${#lists.size(clients)} + ' clients'"></span></div>
+  <section class="panel">
+    <h2>Create client</h2>
+    <form th:action="@{/admin/clients}" method="post" class="form-row">
+      <label>Client ID<input name="clientId" maxlength="80" pattern="[A-Za-z0-9._-]+" required placeholder="website-backend"></label>
+      <label>Display name<input name="name" maxlength="120" required placeholder="Website backend"></label>
+      <label class="checkbox-label"><input type="checkbox" name="admin" value="true"> Administrator client</label>
+      <button class="button button-primary align-end" type="submit">Create client</button>
+    </form>
+  </section>
+  <section class="panel key-reveal" th:if="${createdClient}">
+    <div><p class="eyebrow">COPY THIS KEY NOW</p><h2>Client created</h2><p class="muted">The API key is shown once. Store it securely.</p></div>
+    <div class="copy-line"><code id="new-api-key" th:text="${createdClient.apiKey}"></code><button class="button button-secondary copy-button" type="button" data-copy-target="new-api-key">Copy key</button></div>
+  </section>
+  <section class="panel table-panel">
+    <div class="section-heading"><div><h2>Registered clients</h2><p class="muted small">API key hashes are never displayed.</p></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Client</th><th>Role</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody>
+      <tr th:each="client : ${clients}"><td><strong th:text="${client.name}"></strong><div class="muted small" th:text="${client.clientId}"></div></td><td th:text="${client.admin} ? 'Administrator' : 'Standard'"></td><td><span class="status" th:classappend="${client.enabled} ? ' status-on' : ' status-off'" th:text="${client.enabled} ? 'Enabled' : 'Disabled'"></span></td><td class="muted small" th:text="${client.createdAt}"></td><td><form th:action="@{/admin/clients/{id}/enabled(id=${client.clientId})}" method="post"><input type="hidden" name="enabled" th:value="${!client.enabled}"><button class="button button-small" th:classappend="${client.enabled} ? ' button-danger' : ' button-secondary'" type="submit" th:text="${client.enabled} ? 'Disable' : 'Enable'"></button></form></td></tr>
+      <tr th:if="${#lists.isEmpty(clients)}"><td colspan="5" class="empty-cell">No clients registered.</td></tr>
+    </tbody></table></div>
+  </section>
+</main>
+<script th:src="@{/admin.js}" defer></script>
+</body></html>

@@ -108,6 +108,25 @@ Browser applications may fetch public content from the origins configured in
 The former `/api/files/**` JSON endpoints were removed. The historical
 `/files/{fileId}` content URL remains supported for file delivery.
 
+## Admin console
+
+The optional server-rendered admin console is disabled by default. Configure
+`ADMIN_UI_ENABLED=true`, `ADMIN_UI_USERNAME`, and `ADMIN_UI_PASSWORD` in the
+environment, then open `/admin` on the application host. The password is hashed
+in memory for Spring Security; use HTTPS when exposing the console beyond a
+trusted local environment.
+
+The console can create, enable, and delete empty buckets; create and enable or
+disable clients; assign the existing `UPLOAD` and `DELETE` bucket actions; and
+browse, upload, inspect, and delete files. Image previews for private files are
+served only to a signed-in console session. A private file URL copied from the
+console is a temporary signed URL and expires after 15 minutes. A newly created
+client's API key is displayed once; save it before leaving the page. Uploads can
+generate a friendly URL and can replace an existing file with the same name
+when explicitly selected. After a successful upload or replacement, the console
+opens the file details page. Bucket rows include a copy action for the public
+random-image endpoint.
+
 ## V2 migration
 
 Back up MongoDB and the storage directory before running the real migration:
