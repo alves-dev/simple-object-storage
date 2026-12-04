@@ -15,7 +15,7 @@ Server rendering fits the existing Spring MVC application and avoids creating a 
 - Permanent private access keys in rendered pages would expose long-lived file credentials; use temporary signed URLs instead.
 
 ## Outcomes
-The initial console is disabled by default and uses `ADMIN_UI_ENABLED`, `ADMIN_UI_USERNAME`, and `ADMIN_UI_PASSWORD`. The separate `/admin/**` chain uses form login, an in-memory BCrypt-encoded operator, and CSRF protection. The console runs within the existing application and uses a 15-minute temporary signed URL for private file copying.
+The initial console is disabled by default and uses `ADMIN_UI_ENABLED`, `ADMIN_UI_USERNAME`, and `ADMIN_UI_PASSWORD`. The separate `/admin/**` chain uses form login, an in-memory BCrypt-encoded operator, and CSRF protection. The console runs within the existing application and uses a 15-minute temporary signed URL for private file copying. Image previews, including SVG, are delivered through the authenticated console route with a sandbox Content Security Policy and no-store caching.
 
 ## Related
 - [Project Intent](../intent/project-intent.md)

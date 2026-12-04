@@ -188,9 +188,8 @@ public class AdminConsoleService {
 
     public byte[] preview(String fileId) {
         FileMetadata file = file(fileId);
-        if (file.getMimeType() == null || !file.getMimeType().startsWith("image/")
-                || "image/svg+xml".equalsIgnoreCase(file.getMimeType())) {
-            throw new IllegalArgumentException("Only raster images can be previewed");
+        if (file.getMimeType() == null || !file.getMimeType().startsWith("image/")) {
+            throw new IllegalArgumentException("Only images can be previewed");
         }
         return contentService.load(file);
     }

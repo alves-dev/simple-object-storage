@@ -38,3 +38,4 @@
 - Made bucket permission and file upload sections collapsible and collapsed by default.
 - Added the SOS SVG logo to the admin console and README, plus a bold multi-size favicon in SVG and ICO formats served at `/favicon.svg` and `/favicon.ico`.
 - Added server-side raster image URL import in the admin console, with public-destination, redirect, duration, media-type, and size validation.
+- Enabled SVG thumbnails and detail previews in the admin console; preview responses include a sandbox Content Security Policy.

@@ -212,6 +212,8 @@ public class AdminConsoleController {
                 .contentType(mediaType)
                 .cacheControl(CacheControl.noStore().cachePrivate())
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
+                .header("Content-Security-Policy",
+                        "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; sandbox")
                 .header("X-Content-Type-Options", "nosniff")
                 .body(console.preview(fileId));
     }

@@ -11,7 +11,7 @@ Use this pattern for trusted operator workflows rendered by the Spring applicati
 - Authenticate the configured operator with a form login and server-side session.
 - Hash the environment-provided password with a `PasswordEncoder`; fail startup if the console is enabled without both credentials.
 - Keep CSRF enabled for state-changing browser forms.
-- Serve private image previews only through authenticated UI routes and disable response caching.
+- Serve private image previews only through authenticated UI routes and disable response caching. Add a sandbox Content Security Policy to preview responses so directly opened SVG files cannot execute active content with the console origin.
 - For a private URL that must be shared outside the console, issue a short-lived signed URL rather than returning a stored permanent access key.
 
 ## Example
