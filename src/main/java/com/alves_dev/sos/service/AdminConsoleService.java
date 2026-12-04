@@ -19,6 +19,11 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -43,6 +48,7 @@ public class AdminConsoleService {
     private final TemporaryUrlService temporaryUrlService;
     private final TemporaryUrlConfig temporaryUrlConfig;
     private final ServerConfig serverConfig;
+    private final RemoteFileDownloadService remoteFileDownloadService;
 
     public AdminConsoleService(BucketService bucketService, ClientManagementService clientManagementService,
                                ClientRepository clientRepository, BucketPermissionRepository permissionRepository,
@@ -50,7 +56,7 @@ public class AdminConsoleService {
                                FileStorageService storageService, FileContentCacheService cacheService,
                                FileContentService contentService, FileV2Service fileV2Service,
                                TemporaryUrlService temporaryUrlService, TemporaryUrlConfig temporaryUrlConfig,
-                               ServerConfig serverConfig) {
+                               ServerConfig serverConfig, RemoteFileDownloadService remoteFileDownloadService) {
         this.bucketService = bucketService;
         this.clientManagementService = clientManagementService;
         this.clientRepository = clientRepository;
@@ -64,6 +70,7 @@ public class AdminConsoleService {
         this.temporaryUrlService = temporaryUrlService;
         this.temporaryUrlConfig = temporaryUrlConfig;
         this.serverConfig = serverConfig;
+        this.remoteFileDownloadService = remoteFileDownloadService;
     }
 
     public Page<BucketRow> buckets(int requestedPage) {
@@ -165,6 +172,16 @@ public class AdminConsoleService {
                 new AuthenticatedClient(bucket.getCreatedByClientId(), true));
     }
 
+    public FileV2Service.UploadResult uploadFromUrl(String bucketName, String sourceUrl, String filename,
+                                                    boolean isPublic, Map<String, Object> metadata,
+                                                    boolean metadataProvided, boolean forceReplace,
+                                                    boolean friendlyUrl) {
+        var image = remoteFileDownloadService.download(sourceUrl);
+        MultipartFile remoteFile = new DownloadedMultipartFile(image.filename(), image.contentType(), image.bytes());
+        return upload(bucketName, remoteFile, filename, isPublic, metadata, metadataProvided,
+                forceReplace, friendlyUrl);
+    }
+
     public FileMetadata file(String fileId) {
         return metadataService.findByFileIdOrThrow(fileId);
     }
@@ -212,5 +229,48 @@ public class AdminConsoleService {
     }
 
     public record PermissionView(String clientId, String clientName, Set<BucketAction> actions) {
+    }
+
+    private record DownloadedMultipartFile(String originalFilename, String contentType, byte[] bytes)
+            implements MultipartFile {
+        @Override
+        public String getName() {
+            return "file";
+        }
+
+        @Override
+        public String getOriginalFilename() {
+            return originalFilename;
+        }
+
+        @Override
+        public String getContentType() {
+            return contentType;
+        }
+
+        @Override
+        public boolean isEmpty() {
+            return bytes.length == 0;
+        }
+
+        @Override
+        public long getSize() {
+            return bytes.length;
+        }
+
+        @Override
+        public byte[] getBytes() {
+            return bytes.clone();
+        }
+
+        @Override
+        public InputStream getInputStream() {
+            return new ByteArrayInputStream(bytes);
+        }
+
+        @Override
+        public void transferTo(File dest) throws IOException, IllegalStateException {
+            Files.write(dest.toPath(), bytes);
+        }
     }
 }

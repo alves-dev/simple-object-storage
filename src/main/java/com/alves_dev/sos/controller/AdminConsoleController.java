@@ -166,7 +166,9 @@ public class AdminConsoleController {
     }
 
     @PostMapping("/buckets/{bucketName}/files")
-    public String upload(@PathVariable String bucketName, @RequestParam MultipartFile file,
+    public String upload(@PathVariable String bucketName,
+                         @RequestParam(value = "file", required = false) MultipartFile file,
+                         @RequestParam(required = false) String sourceUrl,
                          @RequestParam(required = false) String filename,
                          @RequestParam(defaultValue = "true") boolean isPublic,
                          @RequestParam(defaultValue = "false") boolean friendlyUrl,
@@ -174,8 +176,16 @@ public class AdminConsoleController {
                          @RequestParam(required = false) String metadata,
                          RedirectAttributes redirect) {
         try {
+            boolean hasLocalFile = file != null && !file.isEmpty();
+            boolean hasRemoteFile = StringUtils.hasText(sourceUrl);
+            if (hasLocalFile == hasRemoteFile) {
+                throw new IllegalArgumentException("Choose either a local file or an image URL");
+            }
             Map<String, Object> parsedMetadata = parseMetadata(metadata);
-            var result = console.upload(bucketName, file, filename, isPublic, parsedMetadata,
+            var result = hasRemoteFile
+                    ? console.uploadFromUrl(bucketName, sourceUrl, filename, isPublic, parsedMetadata,
+                    StringUtils.hasText(metadata), forceReplace, friendlyUrl)
+                    : console.upload(bucketName, file, filename, isPublic, parsedMetadata,
                     StringUtils.hasText(metadata), forceReplace, friendlyUrl);
             redirect.addFlashAttribute("success", result.created()
                     ? "File uploaded." : "Existing file replaced.");

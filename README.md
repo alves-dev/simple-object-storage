@@ -128,7 +128,9 @@ client's API key is displayed once; save it before leaving the page. Uploads can
 generate a friendly URL and can replace an existing file with the same name
 when explicitly selected. After a successful upload or replacement, the console
 opens the file details page. Bucket rows include a copy action for the public
-random-image endpoint.
+random-image endpoint. File uploads can also use a public raster image URL; the
+service follows only a small number of validated redirects and applies the
+configured file-size limit.
 
 ## V2 migration
 

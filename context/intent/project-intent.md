@@ -29,6 +29,7 @@ The repository contains a Java 21 / Spring Boot service with a V2 management API
 - [Decision: Content delivery and cache approach](../decisions/004-content-delivery.md)
 - [Decision: Migration and integrity operations](../decisions/005-storage-operations.md)
 - [Decision: Admin console UI and authentication](../decisions/006-admin-console.md)
+- [Decision: Remote file import](../decisions/007-remote-file-import.md)
 
 ## Status
 - **Created**: 2026-12-04 (Phase: Intent)

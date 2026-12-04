@@ -30,7 +30,10 @@
     <summary class="collapsible-summary"><div><h2>Upload a file</h2><p class="muted small">Uploads are recorded under this bucket's owner client.</p></div><span class="collapse-hint">Add files</span></summary>
     <div class="collapsible-content">
       <form th:action="@{/admin/buckets/{name}/files(name=${bucket.name})}" method="post" enctype="multipart/form-data" class="upload-form">
-        <label class="file-picker">Choose file<input type="file" name="file" required><span class="hint">Select a file from your device</span></label>
+        <div class="upload-source-grid">
+          <label class="file-picker">Choose a local file<input type="file" name="file"><span class="hint">Select an image from your device</span></label>
+          <label>Or paste an image URL<input type="url" name="sourceUrl" maxlength="2048" placeholder="https://example.com/image.jpg"><span class="hint">Public HTTP/HTTPS image URL, up to the configured file-size limit. Use one source per upload.</span></label>
+        </div>
         <div class="form-row upload-fields"><label>Display filename (optional)<input name="filename" pattern="[A-Za-z0-9._-]+" placeholder="Use original filename"></label><label>Metadata JSON (optional)<textarea name="metadata" rows="2" placeholder='{"source":"admin-console"}'></textarea></label></div>
         <label class="checkbox-label"><input type="checkbox" name="isPublic" value="false"> Keep this file private</label>
         <label class="checkbox-label"><input type="checkbox" name="friendlyUrl" value="true"> Generate friendly URL</label>
