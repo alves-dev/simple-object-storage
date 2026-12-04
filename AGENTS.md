@@ -1,5 +1,38 @@
 # AGENTS.md — SOS (Simple Object Storage)
 
+## Setup commands
+
+- Build: `./gradlew build`
+- Test: `./gradlew test`
+- Run locally: `./gradlew bootRun`
+- Run with OpenAPI enabled: `SPRING_PROFILES_ACTIVE=dev ./gradlew bootRun`
+- Create an initial admin client: `./gradlew bootRun --args='create-client developer-admin "Developer Admin" --admin'`
+- Run migration preview: `./gradlew bootRun --args='migrate-v2 --dry-run'`
+- Run migration: `./gradlew bootRun --args='migrate-v2'`
+
+The executable artifact is `build/libs/application.jar`; Docker expects it to have been built.
+
+## Context files
+
+Read `context/.context-mesh-framework.md` and `context/intent/project-intent.md` before work, then load the applicable feature, decision, and pattern files below. The project intent links to all current topics.
+
+## Context Mesh
+
+Before implementation work, read `context/.context-mesh-framework.md` and
+`context/intent/project-intent.md`, then load the feature, decision, and pattern
+documents relevant to the change. Keep feature intent (what/why), technical
+decisions (how/why this approach), and implementation patterns/examples in
+separate files. For new implementation work, follow Plan → Approve → Execute:
+record the plan and relevant decision before coding, obtain approval where the
+change requires it, then implement and update context. Documentation-only
+updates that record existing behavior do not require a new implementation ADR.
+
+After changes, update affected context and `context/evolution/changelog.md`.
+Treat `context/` as documentation of verified behavior; mark inferences and
+unknown rationale clearly. Keep links between related features, decisions, and
+patterns bidirectional where applicable. Do not copy secrets or real local
+configuration values into context.
+
 ## Visão geral
 
 O SOS é uma API HTTP de armazenamento simples de arquivos. Os arquivos são gravados no sistema de arquivos local, organizados por *buckets*, e seus metadados são persistidos no MongoDB.
@@ -12,7 +45,7 @@ Principais capacidades:
 - listagem paginada por bucket;
 - exclusão de arquivos;
 - metadados JSON opcionais por arquivo;
-- autenticação por API key nas operações de upload e exclusão.
+- autenticação de clientes por API key e permissões por bucket.
 
 O projeto está em desenvolvimento. Preserve alterações existentes no worktree e faça mudanças pequenas, coerentes com o código atual.
 
@@ -20,8 +53,8 @@ O projeto está em desenvolvimento. Preserve alterações existentes no worktree
 
 - Java 21 (toolchain configurada no Gradle);
 - Spring Boot 3.5.9;
-- Spring Web e Spring Security;
-- Spring Data MongoDB;
+- Spring Web, Spring Security, Spring Data MongoDB e Spring Data Redis;
+- OpenAPI via springdoc (desabilitado por padrão; perfil `dev`);
 - Gradle Wrapper (`./gradlew`);
 - Docker para empacotamento da aplicação.
 
@@ -47,72 +80,56 @@ Variáveis principais:
 | `MONGO_PORT` | Porta do MongoDB; padrão `27017` |
 | `MONGO_USER` / `MONGO_PASSWORD` | Credenciais do MongoDB |
 | `SERVER_BASE_URL` | URL base usada nas respostas de upload |
-| `SERVER_API_KEYS` | Lista de API keys separada por vírgulas |
+| `TEMPORARY_URL_SIGNING_SECRET` | Segredo para assinar URLs temporárias |
+| `CORS_ALLOWED_ORIGINS` | Origens permitidas para leitura de conteúdo público |
 | `STORAGE_ROOT_PATH` | Diretório raiz dos arquivos armazenados |
 
-O MongoDB usa o banco `filestorage` e `authSource=admin`. O limite multipart configurado é de 50 MB por arquivo e 55 MB por requisição.
-
-A porta atualmente configurada no `application.yaml` é `8088`. Há uma divergência a ser considerada antes de alterar deploy ou documentação: `.env.example` e o `Dockerfile` mencionam `8080` (o `Dockerfile` também expõe `8080`). Ao trabalhar nessa área, confirme qual porta deve ser a oficial e mantenha os três arquivos alinhados.
+O MongoDB usa o banco `filestorage` e `authSource=admin`. O limite multipart configurado é de 50 MB por arquivo e 55 MB por requisição. A porta atual em `application.yaml`, `.env.example` e `Dockerfile` é 8088.
 
 ## Estrutura do código
 
 ```text
 src/main/java/com/alves_dev/sos/
 ├── SosApplication.java       # inicialização do Spring Boot
-├── config/                   # propriedades e cadeia de segurança
-├── controller/               # endpoints de API e entrega de arquivos
+├── config/                   # propriedades e configuração Spring
+├── controller/               # entrega de conteúdo e API V2
 ├── exception/                # exceções de domínio e handler global
 ├── model/                    # entidade FileMetadata e DTOs
 ├── repository/               # repositórios MongoDB
-├── security/                 # filtro e validação de X-API-Key
-├── service/                  # filesystem e metadados
+├── security/                 # autenticação de clientes e contexto
+├── service/                  # arquivos, buckets, permissões e operações
 └── util/                     # geração de nomes e chaves
 ```
 
 Responsabilidades principais:
 
-- `FileApiController`: upload, informações, exclusão e listagem por bucket;
-- `FileController`: entrega do conteúdo em `/files/{fileId}`;
+- `FileControllerV2` e `BucketControllerV2`: gestão V2 de arquivos e buckets;
+- `FileContentController`: entrega de conteúdo em `/files/**`;
 - `FileStorageService`: cria diretórios, grava, lê e remove arquivos no filesystem;
 - `FileMetadataService`: acesso aos metadados no MongoDB;
-- `ApiKeyAuthFilter`: exige `X-API-Key` somente em upload e exclusão;
+- `ApiKeyAuthFilter` e `ClientAuthenticationService`: autenticação de clientes V2;
+- `BucketAuthorizationService`: valida permissões por bucket;
 - `GlobalExceptionHandler`: converte exceções da aplicação em respostas HTTP padronizadas.
 
 ## Contrato HTTP
 
-Todas as respostas da API usam `ApiResponse`, exceto o streaming do conteúdo do arquivo.
+As respostas JSON usam `ApiResponseDto`, exceto o streaming do conteúdo do arquivo.
 
-### Upload
+### Gestão V2
 
-`POST /api/files/upload` — exige `X-API-Key` válido.
+As rotas JSON sob `/api/v2/**` exigem API key de cliente no header `X-API-Key`, exceto `GET /api/v2/buckets/{bucketName}/random-image`. Os endpoints principais estão descritos no README. Upload usa `POST /api/v2/files`; informações e exclusão usam `/api/v2/files/{fileId}`. O acesso é controlado por permissões do cliente no bucket ou por privilégios administrativos.
 
-Multipart/form-data:
+### Entrega de conteúdo
 
-- `file`: obrigatório;
-- `bucket`: obrigatório, apenas letras, números, `_` e `-`, com até 50 caracteres;
-- `filename`: opcional, com letras, números, `.`, `_` e `-`;
-- `isPublic`: opcional, padrão `true`;
-- `metadata`: opcional, objeto JSON válido.
+`GET|HEAD /files/{fileId}`, `/files/{bucketName}/{fileId}` e `/files/{bucketName}/{filename}` atendem conteúdo. Arquivos privados exigem `?key=...` permanente ou `?token=...` temporário. As respostas suportam ETag, `If-None-Match` e cabeçalhos de cache apropriados.
 
-O arquivo recebe um `fileId` e um nome interno gerado. Arquivos privados recebem uma `accessKey`; a URL privada retornada usa `?key=...`.
-
-### Leitura
-
-- `GET /files/{fileId}`: entrega o arquivo inline. Arquivo privado exige `?key=<accessKey>`;
-- `GET /api/files/{fileId}/info`: retorna informações e metadados. Arquivo privado também exige `?key=<accessKey>`;
-- `GET /api/files/bucket/{bucketName}?page=0&size=20`: lista arquivos paginados do bucket.
-
-### Exclusão
-
-`DELETE /api/files/{fileId}` — exige `X-API-Key` válido. Para arquivos privados, exige também `X-Access-Key` igual à chave do arquivo.
-
-A exclusão remove primeiro o arquivo do filesystem e depois o documento do MongoDB. Mudanças nesse fluxo devem considerar o risco de inconsistência entre os dois armazenamentos.
+Validações atuais de bucket, filename, tamanho, autorização e transições de storage estão distribuídas entre serviços e configuração; consulte os padrões em `context/knowledge/patterns/` antes de alterá-las. A exclusão envolve filesystem e MongoDB e pode sofrer inconsistência se uma etapa falhar.
 
 ## Regras de segurança e integridade
 
 - Nunca exponha API keys, senhas do MongoDB ou access keys em logs, testes versionados ou documentação de exemplo real.
 - Não remova a validação de bucket, filename ou access key sem revisar riscos de path traversal e acesso indevido.
-- `X-API-Key` autentica a operação administrativa; `accessKey` autoriza o acesso ao arquivo privado.
+- `X-API-Key` autentica um cliente para operações de gestão; permissões por bucket controlam as ações. `key` ou `token` autoriza a entrega de arquivos privados.
 - Upload, download e exclusão usam o `fileId`; o nome físico é interno e não deve ser tratado como contrato público.
 - Ao alterar DTOs ou mensagens de erro, verifique o `GlobalExceptionHandler` e os consumidores da API.
 - Ao alterar o modelo `FileMetadata`, revise entidade, repository, serviços e todos os DTOs relacionados.
@@ -126,7 +143,7 @@ Antes de concluir uma alteração:
 3. teste manualmente endpoints afetados quando houver MongoDB e diretório de storage disponíveis;
 4. confira `git diff` e não inclua arquivos gerados, credenciais ou conteúdo de `storage/` sem intenção explícita.
 
-Os testes atuais ficam em `src/test/java` e cobrem principalmente o carregamento do contexto. Para novas funcionalidades, prefira testes de controller/service que cubram sucesso, validação, autorização e falhas de persistência.
+Os testes atuais ficam em `src/test/java` e cobrem carregamento do contexto, configuração, segurança, serviços e utilitários. Para novas funcionalidades, prefira testes de controller/service que cubram sucesso, validação, autorização e falhas de persistência.
 
 ## Diretrizes para agentes
 
@@ -136,3 +153,4 @@ Os testes atuais ficam em `src/test/java` e cobrem principalmente o carregamento
 - Mantenha o código e as mensagens voltados à API em inglês, salvo solicitação explícita; este documento é a orientação em pt-BR para agentes.
 - Não faça alterações destrutivas no storage, no MongoDB ou no Git.
 - Em caso de divergência entre documentação e implementação, trate a implementação/configuração atual como evidência, registre a divergência e atualize a documentação somente quando a intenção estiver clara.
+- Para nova implementação, siga Plan → Approve → Execute conforme `context/.context-mesh-framework.md`; atualize a intenção, decisões/padrões aplicáveis e `context/evolution/changelog.md` após mudanças relevantes.
