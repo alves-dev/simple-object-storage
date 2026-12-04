@@ -3,9 +3,12 @@ template_name=header-code
 template_version=v1
 -->
 
-<h1 align="center" style="color:#F1F5F9;">
-  SOS - Simple Object Storage
-</h1>
+<p align="center">
+  <img src="src/main/resources/static/sos-logo.svg" alt="SOS — Simple Object Storage" width="240"/>
+</p>
+
+The application wordmark is provided as an SVG, and scalable and ICO favicons
+are served from `/favicon.svg` and `/favicon.ico`.
 
 <p align="center">
   <span style="color:#94A3B8; font-size:16px;">

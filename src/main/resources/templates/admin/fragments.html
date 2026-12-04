@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 <header class="topbar" th:fragment="nav">
-  <a class="brand" th:href="@{/admin/buckets}">SOS <span>Console</span></a>
+  <a class="brand" th:href="@{/admin/buckets}" aria-label="SOS Console home"><img class="brand-logo" th:src="@{/sos-logo.svg}" alt="SOS — Simple Object Storage"></a>
   <nav>
     <a th:href="@{/admin/buckets}">Buckets</a>
     <a th:href="@{/admin/clients}">Clients</a>

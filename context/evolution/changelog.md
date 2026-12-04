@@ -36,3 +36,4 @@
 - Added a copy action for each bucket's public random-image URL in the console bucket list.
 - Fixed the bucket list page to load the shared copy-button script.
 - Made bucket permission and file upload sections collapsible and collapsed by default.
+- Added the SOS SVG logo to the admin console and README, plus a bold multi-size favicon in SVG and ICO formats served at `/favicon.svg` and `/favicon.ico`.
