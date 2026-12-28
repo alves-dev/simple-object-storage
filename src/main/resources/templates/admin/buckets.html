@@ -18,7 +18,7 @@
   </section>
   <section class="bucket-list">
     <article class="panel bucket-row bucket-card-link" th:each="row : ${bucketPage.content}">
-      <div class="bucket-icon">▦</div>
+      <div class="bucket-icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l-2.2 10.5a2 2 0 0 1-2 1.5H8.2a2 2 0 0 1-2-1.5L4 9z"/><path d="M5 9V7a7 7 0 0 1 14 0v2"/><path d="M3 9h18"/></svg></div>
       <div class="bucket-main"><a class="item-title" th:href="@{/admin/buckets/{name}/files(name=${row.bucket.name})}" th:text="${row.bucket.name}"></a><div class="muted small"><span th:text="${row.fileCount} + ' files'"></span><span> · Owner <span th:text="${row.bucket.createdByClientId}"></span></span></div></div>
       <span class="status" th:classappend="${row.bucket.enabled} ? ' status-on' : ' status-off'" th:text="${row.bucket.enabled} ? 'Enabled' : 'Disabled'"></span>
       <div class="file-actions"><button class="button button-secondary copy-button" type="button" th:data-copy="${randomImageUrls[row.bucket.name]}">Copy random image link</button><a class="button button-secondary" th:href="@{/admin/buckets/{name}(name=${row.bucket.name})}">Manage</a></div>
