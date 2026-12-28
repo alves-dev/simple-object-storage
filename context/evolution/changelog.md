@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28 - Separate bucket files and settings
+
+- Bucket cards now open the file listing and upload page. Manage opens visibility defaults and client permissions.
+
 ## [Current State] - Context Mesh Added (2026-12-04)
 
 ### Existing Features (documented)

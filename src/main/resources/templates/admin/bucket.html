@@ -6,11 +6,12 @@
 <main class="container">
   <div th:replace="~{admin/fragments :: messages}"></div>
   <a class="back-link" th:href="@{/admin/buckets}">← All buckets</a>
-  <div class="page-heading"><div><p class="eyebrow">BUCKET</p><h1 th:text="${bucket.name}"></h1><p class="muted">Owned by <span th:text="${bucket.createdByClientId}"></span> · <span th:text="${filePage.totalElements} + ' files'"></span></p></div><div class="heading-actions">
+  <div class="page-heading"><div><p class="eyebrow">BUCKET</p><h1 th:text="${bucket.name}"></h1><p class="muted">Owned by <span th:text="${bucket.createdByClientId}"></span> · Bucket settings</p></div><div class="heading-actions">
     <span class="status" th:classappend="${bucket.enabled} ? ' status-on' : ' status-off'" th:text="${bucket.enabled} ? 'Enabled' : 'Disabled'"></span>
     <form th:action="@{/admin/buckets/{name}/enabled(name=${bucket.name})}" method="post"><input type="hidden" name="enabled" th:value="${!bucket.enabled}"><button class="button button-secondary" type="submit" th:text="${bucket.enabled} ? 'Disable bucket' : 'Enable bucket'"></button></form>
     <form th:action="@{/admin/buckets/{name}/delete(name=${bucket.name})}" method="post" data-confirm="Delete this empty bucket and its permission records?"><button class="button button-danger" type="submit">Delete bucket</button></form>
   </div></div>
+  <a class="back-link" th:href="@{/admin/buckets/{name}/files(name=${bucket.name})}">View bucket files →</a>
 
   <section class="panel bucket-default-panel">
     <div><h2>File visibility default</h2><p class="muted small">Current: <strong th:text="${bucket.privateByDefault} ? 'Private' : 'Public'"></strong> · Choose the initial visibility for new uploads. Each upload can still override it.</p></div>
@@ -34,45 +35,7 @@
     </div>
   </details>
 
-  <details class="panel collapsible-panel">
-    <summary class="collapsible-summary"><div><h2>Upload a file</h2><p class="muted small">Uploads are recorded under this bucket's owner client.</p></div><span class="collapse-hint">Add files</span></summary>
-    <div class="collapsible-content">
-      <form th:action="@{/admin/buckets/{name}/files(name=${bucket.name})}" method="post" enctype="multipart/form-data" class="upload-form">
-        <div class="upload-source-grid">
-          <label class="file-picker" data-file-drop>Choose local files<input type="file" name="file" multiple><span class="hint">Select or drag one or more files here</span><span class="selected-files" data-selected-files>No files selected</span></label>
-          <label>Or paste an image URL<input type="url" name="sourceUrl" data-source-url maxlength="2048" placeholder="https://example.com/image.jpg"><span class="hint">Public HTTP/HTTPS image URL, up to the configured file-size limit. Use one source per upload.</span></label>
-        </div>
-        <div class="form-row upload-fields"><label>Display filename (optional)<input name="filename" data-single-file-only pattern="[A-Za-z0-9._-]+" placeholder="Use original filename"><span class="hint" data-single-file-hint>Available for a single file only.</span></label><label>Metadata JSON (optional)<textarea name="metadata" rows="2" placeholder='{"source":"admin-console"}'></textarea></label></div>
-        <label class="checkbox-label"><input type="checkbox" name="isPublic" value="false" th:checked="${bucket.privateByDefault}"> Keep this file private</label>
-        <label class="checkbox-label"><input type="checkbox" name="friendlyUrl" value="true"> Generate friendly URL</label>
-        <label class="checkbox-label"><input type="checkbox" name="forceReplace" value="true"> Replace an existing file with the same name</label>
-        <button class="button button-primary" type="submit">Upload files</button>
-      </form>
-    </div>
-  </details>
 
-  <section class="panel upload-results" th:if="${uploadResults != null}">
-    <h2>Upload results</h2>
-    <div class="upload-result-row" th:each="result, row : ${uploadResults}" th:classappend="${result.successful} ? '' : ' upload-result-failed'">
-      <div class="upload-result-file"><img class="upload-result-thumbnail" th:if="${result.successful and result.mimeType != null and #strings.startsWith(result.mimeType, 'image/')}" th:src="@{/admin/files/{id}/preview(id=${result.fileId})}" th:alt="${result.filename}"><div><strong class="truncate" th:text="${result.filename}"></strong><span class="muted small" th:if="${result.successful}" th:text="${result.created} ? 'Uploaded' : 'Replaced'"></span><span class="muted small" th:unless="${result.successful}" th:text="${result.error}"></span></div></div>
-      <div class="upload-result-url" th:if="${result.successful}"><input readonly th:id="${'upload-url-' + row.index}" th:value="${result.url}"><button class="button button-small button-secondary copy-button" type="button" th:data-copy-target="${'upload-url-' + row.index}">Copy</button></div>
-    </div>
-  </section>
-
-  <section class="files-section">
-    <div class="section-heading"><div><p class="eyebrow">CONTENTS</p><h2>Files</h2></div><span class="count-pill" th:text="${filePage.totalElements} + ' files'"></span></div>
-    <div class="file-grid" th:if="${!filePage.empty}">
-      <article class="file-card" th:each="file : ${filePage.content}">
-        <a class="file-preview" th:if="${file.mimeType != null and #strings.startsWith(file.mimeType, 'image/')}" th:href="@{/admin/files/{id}(id=${file.fileId})}"><img loading="lazy" th:src="@{/admin/files/{id}/preview(id=${file.fileId})}" th:alt="${file.filename}"></a>
-        <div class="file-preview file-placeholder" th:unless="${file.mimeType != null and #strings.startsWith(file.mimeType, 'image/')}"><span th:text="${file.mimeType != null ? file.mimeType : 'File'}"></span></div>
-        <div class="file-card-body"><div class="file-card-title"><a class="item-title truncate" th:href="@{/admin/files/{id}(id=${file.fileId})}" th:text="${file.filename}"></a><span class="status" th:classappend="${file.isPublic} ? ' status-on' : ' status-private'" th:text="${file.isPublic} ? 'Public' : 'Private'"></span></div><p class="muted small truncate" th:text="${file.originalFileName + ' · ' + file.fileSize + ' bytes'}"></p>
-          <div class="file-actions"><button class="button button-small button-secondary copy-button" type="button" th:data-copy="${fileCopyUrls[file.fileId]}">Copy URL</button><a class="button button-small button-quiet" th:href="@{/admin/files/{id}(id=${file.fileId})}">Details</a><form th:action="@{/admin/files/{id}/delete(id=${file.fileId})}" method="post" data-confirm="Delete this file permanently?"><button class="button button-small button-danger" type="submit">Delete</button></form></div>
-        </div>
-      </article>
-    </div>
-    <div class="empty-state" th:if="${filePage.empty}"><h2>No files in this bucket</h2><p>Upload a file to see it here.</p></div>
-    <div class="pagination" th:if="${filePage.totalPages > 1}"><a class="button button-secondary" th:if="${filePage.hasPrevious()}" th:href="@{/admin/buckets/{name}(name=${bucket.name},page=${filePage.number - 1})}">Previous</a><span th:text="${'Page ' + (filePage.number + 1) + ' of ' + filePage.totalPages}"></span><a class="button button-secondary" th:if="${filePage.hasNext()}" th:href="@{/admin/buckets/{name}(name=${bucket.name},page=${filePage.number + 1})}">Next</a></div>
-  </section>
 </main>
 <script th:src="@{/admin.js?v=3}" defer></script>
 </body></html>

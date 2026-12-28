@@ -75,22 +75,28 @@ public class AdminConsoleController {
     }
 
     @GetMapping("/buckets/{bucketName}")
-    public String bucket(@PathVariable String bucketName,
-                         @RequestParam(defaultValue = "0") int page, Model model) {
+    public String bucket(@PathVariable String bucketName, Model model) {
         var bucket = console.bucket(bucketName);
         model.addAttribute("bucket", bucket);
         var permissions = console.permissions(bucketName);
         model.addAttribute("clients", console.clients());
         model.addAttribute("actions", BucketAction.values());
-        var filePage = console.files(bucketName, page);
-        model.addAttribute("filePage", filePage);
         model.addAttribute("permissionByClient", permissions.stream()
                 .collect(java.util.stream.Collectors.toMap(
                         AdminConsoleService.PermissionView::clientId,
                         AdminConsoleService.PermissionView::actions)));
+        return "admin/bucket";
+    }
+
+    @GetMapping("/buckets/{bucketName}/files")
+    public String bucketFiles(@PathVariable String bucketName,
+                              @RequestParam(defaultValue = "0") int page, Model model) {
+        model.addAttribute("bucket", console.bucket(bucketName));
+        var filePage = console.files(bucketName, page);
+        model.addAttribute("filePage", filePage);
         model.addAttribute("fileCopyUrls", filePage.getContent().stream().collect(
                 java.util.stream.Collectors.toMap(file -> file.getFileId(), console::copyUrl)));
-        return "admin/bucket";
+        return "admin/bucket-files";
     }
 
     @PostMapping("/buckets/{bucketName}/enabled")
@@ -238,7 +244,7 @@ public class AdminConsoleController {
         } catch (RuntimeException exception) {
             redirect.addFlashAttribute("error", exception.getMessage());
         }
-        return "redirect:/admin/buckets/" + bucketName;
+        return "redirect:/admin/buckets/" + bucketName + "/files";
     }
 
     public record UploadView(String filename, String fileId, String url, String error,
@@ -283,7 +289,7 @@ public class AdminConsoleController {
         } catch (RuntimeException exception) {
             redirect.addFlashAttribute("error", exception.getMessage());
         }
-        return "redirect:/admin/buckets/" + bucketName;
+        return "redirect:/admin/buckets/" + bucketName + "/files";
     }
 
     private Map<String, Object> parseMetadata(String metadata) {

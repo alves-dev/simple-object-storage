@@ -11,6 +11,7 @@ Operators need a convenient way to administer stored content and access without 
 - [x] Operators can list, create, enable/disable, and delete buckets; buckets containing files cannot be deleted.
 - [x] Operators can list, create, enable/disable clients and assign or change their bucket actions.
 - [x] Operators can copy the public random-image URL from a bucket row.
+- [x] Clicking a bucket card opens its files and upload page. Manage opens bucket settings and client permissions.
 - [x] Operators can browse paginated files, preview public and private raster and SVG images, upload files, view details, copy a usable URL, and delete files.
 - [x] Bucket permissions and file upload controls start collapsed and can be expanded when needed.
 - [x] Upload can generate a friendly URL or replace an existing same-name file when explicitly selected; successful uploads open that file's details.
