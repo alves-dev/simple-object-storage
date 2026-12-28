@@ -24,6 +24,16 @@
 *This entry documents the observed repository state when Context Mesh was added.*
 *Future changes will be tracked below.*
 
+## 2026-12-28 - Multi-file admin uploads
+
+- Added local multi-file selection and drag-and-drop to the bucket upload form.
+- Processed each selected file independently so one failure does not cancel the others.
+- Kept friendly URL generation and same-name replacement disabled unless explicitly selected.
+- Added per-file upload results with copyable generated URLs and isolated error messages.
+- Recorded the behavior in the admin-console feature intent and decision 008.
+- Disabled single-file naming and remote URL input when multiple local files are selected.
+- Added image thumbnails to successful upload result rows when the uploaded MIME type is an image.
+
 ## 2026-12-04 - Admin Console
 
 - Added an optional Thymeleaf admin console with environment-configured operator credentials and a dedicated session security chain.

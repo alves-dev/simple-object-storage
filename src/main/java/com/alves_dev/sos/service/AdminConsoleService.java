@@ -212,6 +212,10 @@ public class AdminConsoleService {
                 + temporaryUrl.substring(queryStart);
     }
 
+    public String copyUrl(String fileId) {
+        return copyUrl(file(fileId));
+    }
+
     public void deleteFile(String fileId) {
         FileMetadata file = fileRepository.findByFileId(fileId)
                 .orElseThrow(() -> new FileNotFoundException(fileId));

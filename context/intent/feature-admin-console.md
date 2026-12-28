@@ -14,6 +14,7 @@ Operators need a convenient way to administer stored content and access without 
 - [x] Operators can browse paginated files, preview public and private raster and SVG images, upload files, view details, copy a usable URL, and delete files.
 - [x] Bucket permissions and file upload controls start collapsed and can be expanded when needed.
 - [x] Upload can generate a friendly URL or replace an existing same-name file when explicitly selected; successful uploads open that file's details.
+- [x] Operators can select or drag multiple local files; each file is processed independently with friendly URLs and same-name replacement disabled by default, and the bucket page shows each result with a copyable generated URL.
 - [x] Operators can paste a public image URL and import it through the same upload flow.
 - [x] Private previews require an authenticated console session; copied private URLs expire.
 - [x] Newly created API keys are shown only at creation time and are not exposed in ordinary client listings.
@@ -22,6 +23,7 @@ Operators need a convenient way to administer stored content and access without 
 - [Project Intent](project-intent.md)
 - [Decision: Technology stack](../decisions/001-tech-stack.md)
 - [Decision: Admin console UI and authentication](../decisions/006-admin-console.md)
+- [Decision: Independent multi-file upload in the admin console](../decisions/008-admin-multi-file-upload.md)
 - [Decision: Remote file import](../decisions/007-remote-file-import.md)
 - [Decision: Client authorization and access model](../decisions/003-access-control.md)
 - [Decision: Content delivery and cache approach](../decisions/004-content-delivery.md)

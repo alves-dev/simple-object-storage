@@ -22,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.EnumSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -167,7 +168,7 @@ public class AdminConsoleController {
 
     @PostMapping("/buckets/{bucketName}/files")
     public String upload(@PathVariable String bucketName,
-                         @RequestParam(value = "file", required = false) MultipartFile file,
+                         @RequestParam(value = "file", required = false) List<MultipartFile> files,
                          @RequestParam(required = false) String sourceUrl,
                          @RequestParam(required = false) String filename,
                          @RequestParam(defaultValue = "true") boolean isPublic,
@@ -176,24 +177,58 @@ public class AdminConsoleController {
                          @RequestParam(required = false) String metadata,
                          RedirectAttributes redirect) {
         try {
-            boolean hasLocalFile = file != null && !file.isEmpty();
+            List<MultipartFile> selectedFiles = files == null ? List.of()
+                    : files.stream().filter(file -> file != null && !file.isEmpty()).toList();
+            boolean hasLocalFile = !selectedFiles.isEmpty();
             boolean hasRemoteFile = StringUtils.hasText(sourceUrl);
             if (hasLocalFile == hasRemoteFile) {
                 throw new IllegalArgumentException("Choose either a local file or an image URL");
             }
             Map<String, Object> parsedMetadata = parseMetadata(metadata);
-            var result = hasRemoteFile
-                    ? console.uploadFromUrl(bucketName, sourceUrl, filename, isPublic, parsedMetadata,
-                    StringUtils.hasText(metadata), forceReplace, friendlyUrl)
-                    : console.upload(bucketName, file, filename, isPublic, parsedMetadata,
-                    StringUtils.hasText(metadata), forceReplace, friendlyUrl);
-            redirect.addFlashAttribute("success", result.created()
-                    ? "File uploaded." : "Existing file replaced.");
-            return "redirect:/admin/files/" + result.response().fileId();
+            List<UploadView> results = new ArrayList<>();
+            if (hasRemoteFile) {
+                try {
+                    var result = console.uploadFromUrl(bucketName, sourceUrl, filename, isPublic,
+                            parsedMetadata, StringUtils.hasText(metadata), forceReplace, friendlyUrl);
+                    results.add(UploadView.success(sourceUrl, result.response().fileId(),
+                            console.copyUrl(result.response().fileId()), result.created(),
+                            result.response().contentType()));
+                } catch (RuntimeException exception) {
+                    results.add(UploadView.failure(sourceUrl, exception.getMessage()));
+                }
+            } else {
+                for (MultipartFile selectedFile : selectedFiles) {
+                    String requestedFilename = selectedFiles.size() == 1 ? filename : null;
+                    try {
+                        var result = console.upload(bucketName, selectedFile, requestedFilename, isPublic,
+                                parsedMetadata, StringUtils.hasText(metadata), forceReplace, friendlyUrl);
+                        results.add(UploadView.success(selectedFile.getOriginalFilename(), result.response().fileId(),
+                                console.copyUrl(result.response().fileId()), result.created(),
+                                result.response().contentType()));
+                    } catch (RuntimeException exception) {
+                        results.add(UploadView.failure(selectedFile.getOriginalFilename(), exception.getMessage()));
+                    }
+                }
+            }
+            redirect.addFlashAttribute("uploadResults", results);
+            redirect.addFlashAttribute("success", results.stream().allMatch(UploadView::successful)
+                    ? "All files uploaded successfully."
+                    : "Upload finished with some files requiring attention.");
         } catch (RuntimeException exception) {
             redirect.addFlashAttribute("error", exception.getMessage());
         }
         return "redirect:/admin/buckets/" + bucketName;
+    }
+
+    public record UploadView(String filename, String fileId, String url, String error,
+                             boolean successful, boolean created, String mimeType) {
+        static UploadView success(String filename, String fileId, String url, boolean created, String mimeType) {
+            return new UploadView(filename, fileId, url, null, true, created, mimeType);
+        }
+
+        static UploadView failure(String filename, String error) {
+            return new UploadView(filename, null, null, error, false, false, null);
+        }
     }
 
     @GetMapping("/files/{fileId}")

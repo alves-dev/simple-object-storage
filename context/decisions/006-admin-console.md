@@ -22,6 +22,7 @@ The initial console is disabled by default and uses `ADMIN_UI_ENABLED`, `ADMIN_U
 - [Admin Console](../intent/feature-admin-console.md)
 - [Decision: Client authorization and access model](003-access-control.md)
 - [Decision: Content delivery and cache approach](004-content-delivery.md)
+- [Decision: Independent multi-file upload in the admin console](008-admin-multi-file-upload.md)
 - [Pattern: Request authentication and client context](../knowledge/patterns/client-authentication.md)
 - [Pattern: Admin console session and CSRF](../knowledge/patterns/admin-console-session.md)
 
