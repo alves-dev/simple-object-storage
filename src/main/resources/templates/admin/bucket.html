@@ -12,6 +12,14 @@
     <form th:action="@{/admin/buckets/{name}/delete(name=${bucket.name})}" method="post" data-confirm="Delete this empty bucket and its permission records?"><button class="button button-danger" type="submit">Delete bucket</button></form>
   </div></div>
 
+  <section class="panel bucket-default-panel">
+    <div><h2>File visibility default</h2><p class="muted small">Current: <strong th:text="${bucket.privateByDefault} ? 'Private' : 'Public'"></strong> · Choose the initial visibility for new uploads. Each upload can still override it.</p></div>
+    <form th:action="@{/admin/buckets/{name}/private-by-default(name=${bucket.name})}" method="post" class="bucket-default-form">
+      <label>Default visibility<select name="privateByDefault"><option value="true" th:selected="${bucket.privateByDefault}">Private</option><option value="false" th:selected="${!bucket.privateByDefault}">Public</option></select></label>
+      <button class="button button-small button-secondary" type="submit">Save default</button>
+    </form>
+  </section>
+
   <details class="panel collapsible-panel">
     <summary class="collapsible-summary"><div><h2>Client permissions</h2><p class="muted small">Choose which actions each client can perform in this bucket.</p></div><span class="collapse-hint">Edit permissions</span></summary>
     <div class="collapsible-content">
@@ -35,7 +43,7 @@
           <label>Or paste an image URL<input type="url" name="sourceUrl" data-source-url maxlength="2048" placeholder="https://example.com/image.jpg"><span class="hint">Public HTTP/HTTPS image URL, up to the configured file-size limit. Use one source per upload.</span></label>
         </div>
         <div class="form-row upload-fields"><label>Display filename (optional)<input name="filename" data-single-file-only pattern="[A-Za-z0-9._-]+" placeholder="Use original filename"><span class="hint" data-single-file-hint>Available for a single file only.</span></label><label>Metadata JSON (optional)<textarea name="metadata" rows="2" placeholder='{"source":"admin-console"}'></textarea></label></div>
-        <label class="checkbox-label"><input type="checkbox" name="isPublic" value="false"> Keep this file private</label>
+        <label class="checkbox-label"><input type="checkbox" name="isPublic" value="false" th:checked="${bucket.privateByDefault}"> Keep this file private</label>
         <label class="checkbox-label"><input type="checkbox" name="friendlyUrl" value="true"> Generate friendly URL</label>
         <label class="checkbox-label"><input type="checkbox" name="forceReplace" value="true"> Replace an existing file with the same name</label>
         <button class="button button-primary" type="submit">Upload files</button>

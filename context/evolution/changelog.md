@@ -33,6 +33,7 @@
 - Recorded the behavior in the admin-console feature intent and decision 008.
 - Disabled single-file naming and remote URL input when multiple local files are selected.
 - Added image thumbnails to successful upload result rows when the uploaded MIME type is an image.
+- Added a per-bucket private/public default for admin uploads, defaulting new and legacy buckets to private.
 
 ## 2026-12-04 - Admin Console
 

@@ -63,9 +63,10 @@ public class AdminConsoleController {
 
     @PostMapping("/buckets")
     public String createBucket(@RequestParam String name, @RequestParam String ownerClientId,
+                               @RequestParam(defaultValue = "true") boolean privateByDefault,
                                RedirectAttributes redirect) {
         try {
-            console.createBucket(name, ownerClientId);
+            console.createBucket(name, ownerClientId, privateByDefault);
             redirect.addFlashAttribute("success", "Bucket created.");
         } catch (RuntimeException exception) {
             redirect.addFlashAttribute("error", exception.getMessage());
@@ -98,6 +99,23 @@ public class AdminConsoleController {
         try {
             console.setBucketEnabled(bucketName, enabled);
             redirect.addFlashAttribute("success", "Bucket status updated.");
+        } catch (RuntimeException exception) {
+            redirect.addFlashAttribute("error", exception.getMessage());
+        }
+        return "redirect:/admin/buckets/" + bucketName;
+    }
+
+    @PostMapping("/buckets/{bucketName}/private-by-default")
+    public String setBucketPrivateByDefault(@PathVariable String bucketName,
+                                            @RequestParam(required = false) Boolean privateByDefault,
+                                            RedirectAttributes redirect) {
+        try {
+            boolean effectiveValue = privateByDefault == null
+                    ? console.bucket(bucketName).isPrivateByDefault()
+                    : privateByDefault;
+            console.setBucketPrivateByDefault(bucketName, effectiveValue);
+            redirect.addFlashAttribute("success", "Bucket file visibility default updated to "
+                    + (effectiveValue ? "Private" : "Public") + ".");
         } catch (RuntimeException exception) {
             redirect.addFlashAttribute("error", exception.getMessage());
         }
@@ -171,12 +189,15 @@ public class AdminConsoleController {
                          @RequestParam(value = "file", required = false) List<MultipartFile> files,
                          @RequestParam(required = false) String sourceUrl,
                          @RequestParam(required = false) String filename,
-                         @RequestParam(defaultValue = "true") boolean isPublic,
+                         @RequestParam(required = false) Boolean isPublic,
                          @RequestParam(defaultValue = "false") boolean friendlyUrl,
                          @RequestParam(defaultValue = "false") boolean forceReplace,
                          @RequestParam(required = false) String metadata,
                          RedirectAttributes redirect) {
         try {
+            if (isPublic == null) {
+                isPublic = !console.bucket(bucketName).isPrivateByDefault();
+            }
             List<MultipartFile> selectedFiles = files == null ? List.of()
                     : files.stream().filter(file -> file != null && !file.isEmpty()).toList();
             boolean hasLocalFile = !selectedFiles.isEmpty();

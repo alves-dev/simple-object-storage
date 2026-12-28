@@ -24,6 +24,7 @@ Operators need a convenient way to administer stored content and access without 
 - [Decision: Technology stack](../decisions/001-tech-stack.md)
 - [Decision: Admin console UI and authentication](../decisions/006-admin-console.md)
 - [Decision: Independent multi-file upload in the admin console](../decisions/008-admin-multi-file-upload.md)
+- [Decision: Bucket default file visibility](../decisions/009-bucket-default-file-visibility.md)
 - [Decision: Remote file import](../decisions/007-remote-file-import.md)
 - [Decision: Client authorization and access model](../decisions/003-access-control.md)
 - [Decision: Content delivery and cache approach](../decisions/004-content-delivery.md)

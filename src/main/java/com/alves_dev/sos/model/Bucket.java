@@ -18,6 +18,7 @@ public class Bucket {
 
     private String createdByClientId;
     private boolean enabled;
+    private Boolean privateByDefault;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -25,6 +26,7 @@ public class Bucket {
         this.name = normalizeName(name);
         this.createdByClientId = Client.normalizeClientId(createdByClientId);
         this.enabled = true;
+        this.privateByDefault = true;
         this.createdAt = Instant.now();
         this.updatedAt = this.createdAt;
     }
@@ -46,6 +48,15 @@ public class Bucket {
 
     public boolean isEnabled() {
         return enabled;
+    }
+
+    public boolean isPrivateByDefault() {
+        return privateByDefault == null || privateByDefault;
+    }
+
+    public void setPrivateByDefault(boolean privateByDefault) {
+        this.privateByDefault = privateByDefault;
+        this.updatedAt = Instant.now();
     }
 
     public void setEnabled(boolean enabled) {

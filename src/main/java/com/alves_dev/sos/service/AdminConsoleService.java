@@ -111,18 +111,26 @@ public class AdminConsoleService {
         return serverConfig.baseUrl() + "/api/v2/buckets/" + bucket.getName() + "/random-image";
     }
 
-    public void createBucket(String name, String ownerClientId) {
+    public void createBucket(String name, String ownerClientId, boolean privateByDefault) {
         Client owner = clientRepository.findByClientId(Client.normalizeClientId(ownerClientId))
                 .orElseThrow(() -> new IllegalArgumentException("Select an existing client as bucket owner"));
         if (!owner.isEnabled()) {
             throw new IllegalArgumentException("A disabled client cannot own a bucket");
         }
-        bucketService.createForAdmin(name, owner.getClientId());
+        Bucket bucket = bucketService.createForAdmin(name, owner.getClientId());
+        bucket.setPrivateByDefault(privateByDefault);
+        bucketService.save(bucket);
     }
 
     public void setBucketEnabled(String name, boolean enabled) {
         Bucket bucket = bucketService.findOrThrow(name);
         bucket.setEnabled(enabled);
+        bucketService.save(bucket);
+    }
+
+    public void setBucketPrivateByDefault(String name, boolean privateByDefault) {
+        Bucket bucket = bucketService.findOrThrow(name);
+        bucket.setPrivateByDefault(privateByDefault);
         bucketService.save(bucket);
     }
 

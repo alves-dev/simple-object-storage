@@ -11,6 +11,7 @@
     <form th:action="@{/admin/buckets}" method="post" class="form-row">
       <label>Bucket name<input name="name" maxlength="50" pattern="[A-Za-z0-9_-]+" required placeholder="product-images"></label>
       <label>Owner client<select name="ownerClientId" required><option value="">Select a client</option><option th:each="client : ${clients}" th:if="${client.enabled}" th:value="${client.clientId}" th:text="${client.name + ' · ' + client.clientId}"></option></select></label>
+      <label>Default file visibility<select name="privateByDefault"><option value="true" selected>Private</option><option value="false">Public</option></select></label>
       <button class="button button-primary align-end" type="submit">Create bucket</button>
     </form>
     <p class="hint" th:if="${#lists.isEmpty(clients)}">Create a client before creating a bucket.</p>
